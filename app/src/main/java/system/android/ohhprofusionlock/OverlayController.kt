@@ -2,6 +2,7 @@ package system.android.ohhprofusionlock
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Bundle
 import android.provider.Settings
@@ -10,6 +11,10 @@ import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -200,6 +205,19 @@ fun LockOverlay(
         showPinEntry = false
     }
 
+    // Function to exit to home screen and hide overlay
+    fun exitToHomeScreen() {
+        // First hide the overlay
+        OverlayController.hide()
+
+        // Then go to home screen
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        context.startActivity(intent)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -304,20 +322,55 @@ fun LockOverlay(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Unlock button
-                    Button(
-                        onClick = { showPinEntry = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isSessionActive) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.primary
-                        )
+                    // Button options
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = if (isSessionActive) "Break Session (₹$fineAmount)"
-                            else "Unlock App",
-                            fontWeight = FontWeight.Bold
-                        )
+                        // Exit App button (goes to home and dismisses overlay)
+                        Button(
+                            onClick = {
+                                exitToHomeScreen()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Home,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "🏠 Exit to Home Screen",
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        // Unlock button (breaks session if active)
+                        Button(
+                            onClick = { showPinEntry = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isSessionActive) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.primary
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isSessionActive) Icons.Default.Warning else Icons.Default.Lock,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isSessionActive) "⚠️ Break Session (₹$fineAmount)"
+                                else "🔓 Unlock App",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             } else {
@@ -341,12 +394,19 @@ fun LockOverlay(
                     )
 
                     if (isSessionActive) {
-                        Text(
-                            text = "⚠️ This will end your detox session early and charge ₹$fineAmount",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer
+                            )
+                        ) {
+                            Text(
+                                text = "⚠️ This will end your detox session early and charge ₹$fineAmount",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
                     }
 
                     // PIN dots
@@ -423,18 +483,41 @@ fun LockOverlay(
                         }
                     )
 
-                    // Back button
-                    TextButton(
-                        onClick = { showPinEntry = false },
-                        enabled = !isProcessing
+                    // Button row for PIN screen
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("← Back")
+                        // Back button
+                        TextButton(
+                            onClick = { showPinEntry = false },
+                            enabled = !isProcessing,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("← Back")
+                        }
+
+                        // Exit to home button (even from PIN screen)
+                        Button(
+                            onClick = {
+                                exitToHomeScreen()
+                            },
+                            enabled = !isProcessing,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary
+                            )
+                        ) {
+                            Text("🏠 Exit")
+                        }
                     }
                 }
             }
         }
     }
 }
+
+
 
 
 @Composable
